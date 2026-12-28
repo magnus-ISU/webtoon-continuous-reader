@@ -139,26 +139,6 @@
       });
     }
 
-    /** The title between chapters. It stands where the previous episode's comments would have been. */
-    function makeHeading(info) {
-      const heading = document.createElement('div');
-      heading.className = 'wcr-heading';
-      heading.textContent = info.name;
-      heading.title = "Show the previous episode's comments and more";
-      heading.tabIndex = 0;
-      heading.setAttribute('role', 'button');
-      const openPrevious = () => {
-        const previous = chapters[chapters.indexOf(info) - 1];
-        if (previous) openDetails(previous);
-      };
-      heading.addEventListener('click', openPrevious);
-      heading.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') openPrevious();
-      });
-      info.heading = heading;
-      return heading;
-    }
-
     /** Closes each episode: its comments are the ones a reader wants after the last page. */
     function makeCommentsButton(info) {
       const button = document.createElement('button');
@@ -172,8 +152,6 @@
     function buildChapter(doc, info) {
       const el = document.createElement('section');
       el.className = 'viewer_img wcr-chapter';
-
-      el.append(makeHeading(info));
 
       for (const source of doc.querySelectorAll('#_imageList img._images')) {
         const src = source.dataset.url || source.getAttribute('src');
@@ -238,7 +216,6 @@
         const anchor = old.el.querySelector('img');
         const before = topOf(anchor);
         old.el.before(info.el);
-        if (!old.heading) old.el.prepend(makeHeading(old));
         chapters.unshift(info);
         carry = 0;
         scrollView(topOf(anchor) - before);
@@ -474,8 +451,7 @@
           align-items: baseline;
         }
 
-        .wcr-comment-head span,
-        .wcr-comment-foot {
+        .wcr-comment-head span {
           color: #888;
           font-size: 12px;
         }
@@ -530,10 +506,12 @@
           cursor: pointer;
         }
 
-        .wcr-comment-foot {
+        .wcr-comment-actions {
           display: flex;
           gap: 12px;
-          align-items: center;
+          align-items: baseline;
+          margin-left: auto;
+          font-size: 13px;
         }
 
         .wcr-link {
@@ -612,6 +590,7 @@
     const modalBody = document.createElement('div');
     modalBody.className = 'wcr-modal-body';
     const modalComposer = document.createElement('div');
+    modalComposer.className = 'wcr-sticky'; // stays at the top while the comments scroll
     const modalList = document.createElement('div');
     modalBody.append(modalComposer, modalList);
     modal.append(modalBar, modalBody);
@@ -769,26 +748,34 @@
     };
 
     /**
-     * One comment. `options.best` marks a top comment. `options.onReply(post)` is told
-     * about replies written beneath it; `options.replies` hides the replies link
+     * One comment: author, date, then at the right "N replies" and "Reply", so those
+     * sit in the same place on every comment. `options.onReply(post)` is told about
+     * replies written beneath it; `options.showReplies: false` hides the replies link
      * (inside the replies view).
      */
-    function commentElement(info, post, { best = false, onReply, showReplies = true } = {}) {
+    function commentElement(info, post, { onReply, showReplies = true } = {}) {
       const item = element('div', 'wcr-comment');
       const head = element('div', 'wcr-comment-head');
-      const when = [best ? 'Best' : '', post.createdAt ? new Date(post.createdAt).toLocaleDateString() : ''].filter(Boolean).join(' · ');
-      head.append(element('strong', '', post.createdBy?.name?.trim() || 'Anonymous'), element('span', '', when));
-      const likes = post.reactions?.flatMap((r) => r.emotions).reduce((sum, e) => sum + (e.count || 0), 0) || 0;
-      const foot = element('div', 'wcr-comment-foot');
-      foot.append(element('span', '', `👍 ${likes.toLocaleString()}`));
+      const when = post.createdAt ? new Date(post.createdAt).toLocaleDateString() : '';
+      const actions = element('div', 'wcr-comment-actions');
+      head.append(element('strong', '', post.createdBy?.name?.trim() || 'Anonymous'), element('span', '', when), actions);
       const slot = element('div'); // where a reply box appears
-      item.append(head, element('div', 'wcr-comment-body', post.body), foot, slot);
+      item.append(head, element('div', 'wcr-comment-body', post.body), slot);
 
-      if (showReplies && post.activeChildPostCount) {
-        const n = post.activeChildPostCount;
-        foot.append(linkButton(`${n} ${n === 1 ? 'reply' : 'replies'}`, () => openReplies(info, post)));
-      }
-      foot.append(
+      // The replies button appears once there is a reply, including one just posted.
+      let count = showReplies ? post.activeChildPostCount || 0 : 0;
+      let repliesLink = null;
+      const showCount = () => {
+        const label = `${count} ${count === 1 ? 'reply' : 'replies'}`;
+        if (repliesLink) repliesLink.textContent = label;
+        else actions.prepend((repliesLink = linkButton(label, () => openReplies(info, post, bump))));
+      };
+      const bump = () => {
+        count++;
+        showCount();
+      };
+      if (count) showCount();
+      actions.append(
         linkButton('Reply', () => {
           if (slot.firstChild) return slot.replaceChildren();
           const parentId = post.depth > 1 && post.parentId ? post.parentId : post.id;
@@ -797,6 +784,7 @@
               `Reply to ${post.createdBy?.name?.trim() || 'this comment'}`,
               async (text) => {
                 const { post: created } = await postComment(info, text, parentId);
+                if (showReplies) bump();
                 onReply?.(created);
               },
               () => slot.replaceChildren()
@@ -838,24 +826,26 @@
     const subPinned = element('div', 'wcr-sticky');
     const subComposer = element('div');
     const subList = element('div');
-    subBody.append(subPinned, subComposer, subList);
+    subBody.append(subPinned, subList);
     subModal.append(subBar, subBody);
     modalRoot.append(subModal);
 
     const subObservers = new Set();
     let subToken = 0;
 
-    function openReplies(info, post) {
+    function openReplies(info, post, onPosted) {
       subToken++;
       stopWatching(subObservers);
       subTitle.textContent = 'Replies';
       subList.replaceChildren();
       const addReply = (created) => {
+        onPosted?.(); // the comment's own button counts it
         subList.append(commentElement(info, created, { showReplies: false, onReply: addReply }));
         created.parentId && subList.lastChild.scrollIntoView({ block: 'nearest' });
       };
       subPinned.replaceChildren(
-        commentElement(info, post, { showReplies: false, onReply: (created) => addReply(created) })
+        commentElement(info, post, { showReplies: false, onReply: (created) => addReply(created) }),
+        subComposer // pinned with it, so a reply can be written from anywhere in the list
       );
       subComposer.replaceChildren(
         composer(`Reply to ${post.createdBy?.name?.trim() || 'this comment'}`, async (text) => {
@@ -961,9 +951,9 @@
         note.remove();
         if (!cursor) {
           modalTitle.textContent = `${info.name} · ${(result.activeRootPostCount ?? 0).toLocaleString()} comments`;
-          for (const post of result.tops || []) modalList.append(commentElement(info, post, { best: true, onReply: () => openReplies(info, post) }));
+          for (const post of result.tops || []) modalList.append(commentElement(info, post, {}));
         }
-        for (const post of result.posts || []) modalList.append(commentElement(info, post, { onReply: () => openReplies(info, post) }));
+        for (const post of result.posts || []) modalList.append(commentElement(info, post, {}));
         if (!modalList.children.length) {
           note.textContent = 'No comments yet.';
           modalList.append(note);
@@ -1002,7 +992,7 @@
       modalComposer.replaceChildren(
         composer('Write a comment…', async (text) => {
           const { post } = await postComment(info, text);
-          modalList.prepend(commentElement(info, post, { onReply: () => openReplies(info, post) }));
+          modalList.prepend(commentElement(info, post, {}));
         })
       );
       modalBody.scrollTop = 0;

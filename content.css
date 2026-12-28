@@ -10,21 +10,11 @@
   display: none;
 }
 
-.wcr-heading,
 .wcr-status {
   padding: 48px 16px;
   text-align: center;
   font: 600 18px/1.5 system-ui, sans-serif;
   color: #666;
-}
-
-.wcr-heading {
-  cursor: pointer;
-}
-
-.wcr-heading:hover {
-  color: #008f4c;
-  text-decoration: underline;
 }
 
 .wcr-status a,
@@ -64,7 +54,7 @@
 
 .wcr-comments-button {
   display: block;
-  margin: 24px auto;
+  margin: 0 auto;
   padding: 12px 24px;
   border: 1px solid #ccc;
   border-radius: 24px;
