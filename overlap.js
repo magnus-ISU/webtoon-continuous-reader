@@ -8,14 +8,16 @@ const WCR_TOLERANCE = 8; // mean difference (of 255) below which two images are 
 
 const wcrKey = (url) => url.split('?')[0]; // the query carries per-request parameters
 
-/** Fingerprint of the image at `src`; `pixels` is null if the browser won't let us read it. */
-function wcrFingerprint(src) {
+/**
+ * Fingerprint of a displayed image, waiting for it to load. Reading the image that
+ * is already on the page avoids fetching it a second time. `pixels` is null if the
+ * browser won't let us read it, in which case images are compared by address.
+ */
+function wcrFingerprint(img) {
   return new Promise((resolve) => {
-    const key = wcrKey(src);
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onerror = () => resolve({ key, pixels: null });
-    img.onload = () => {
+    const key = wcrKey(img.dataset.src || img.src);
+    const unreadable = () => resolve({ key, pixels: null });
+    const read = () => {
       try {
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = WCR_SIZE;
@@ -26,10 +28,33 @@ function wcrFingerprint(src) {
         for (let i = 0; i < data.length; i += 4) pixels.push((data[i] + data[i + 1] + data[i + 2]) / 3);
         resolve({ key, pixels, ratio: img.naturalWidth / img.naturalHeight });
       } catch {
-        resolve({ key, pixels: null }); // tainted canvas
+        // Tainted: the site loaded this one without CORS. A CORS copy comes from the
+        // browser's cache, not the network, as the image is already downloaded.
+        const copy = new Image();
+        copy.crossOrigin = 'anonymous';
+        copy.onerror = unreadable;
+        copy.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = WCR_SIZE;
+            const context = canvas.getContext('2d', { willReadFrequently: true });
+            context.drawImage(copy, 0, 0, WCR_SIZE, WCR_SIZE);
+            const data = context.getImageData(0, 0, WCR_SIZE, WCR_SIZE).data;
+            const pixels = [];
+            for (let i = 0; i < data.length; i += 4) pixels.push((data[i] + data[i + 1] + data[i + 2]) / 3);
+            resolve({ key, pixels, ratio: copy.naturalWidth / copy.naturalHeight });
+          } catch {
+            unreadable();
+          }
+        };
+        copy.src = img.currentSrc || img.src;
       }
     };
-    img.src = src;
+    if (img.complete) img.naturalWidth ? read() : unreadable();
+    else {
+      img.addEventListener('load', read, { once: true });
+      img.addEventListener('error', unreadable, { once: true });
+    }
   });
 }
 
