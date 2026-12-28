@@ -1,0 +1,173 @@
+.wcr-chapter img {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+}
+
+.wcr-chapter img.wcr-repeat,
+.wcr-stage img.wcr-repeat {
+  display: none;
+}
+
+.wcr-heading,
+.wcr-status {
+  padding: 48px 16px;
+  text-align: center;
+  font: 600 18px/1.5 system-ui, sans-serif;
+  color: #666;
+}
+
+.wcr-heading {
+  cursor: pointer;
+}
+
+.wcr-heading:hover {
+  color: #008f4c;
+  text-decoration: underline;
+}
+
+.wcr-status a,
+.wcr-status button {
+  margin-left: 12px;
+  font: inherit;
+  color: #008f4c;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.wcr-rotated {
+  overflow: hidden !important;
+}
+
+.wcr-stage {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 2147483646;
+  width: var(--wcr-width);
+  height: var(--wcr-height);
+  transform: translate(-50%, -50%) rotate(var(--wcr-rotation));
+  overflow: hidden scroll;
+  scrollbar-width: none;
+  background: #fff;
+}
+
+.wcr-stage img {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+}
+
+.wcr-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 2147483646;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--wcr-width, 100vw);
+  height: var(--wcr-height, 100vh);
+  padding: 24px;
+  transform: translate(-50%, -50%) rotate(var(--wcr-rotation, 0deg));
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.wcr-modal[hidden] {
+  display: none;
+}
+
+.wcr-modal-bar {
+  display: block;
+  box-sizing: border-box;
+  width: min(100%, 760px);
+  background: #fff;
+}
+
+.wcr-modal {
+  flex-direction: column;
+}
+
+.wcr-modal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  padding: 10px 16px;
+  border-radius: 10px 10px 0 0;
+  border-bottom: 1px solid #ddd;
+  font: 600 16px system-ui, sans-serif;
+  color: #222;
+}
+
+.wcr-modal-bar button {
+  border: 0;
+  background: none;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.wcr-modal-body {
+  display: block;
+  flex: 1;
+  box-sizing: border-box;
+  width: min(100%, 760px);
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 16px 16px;
+  border-radius: 0 0 10px 10px;
+  background: #fff;
+  color: #222;
+  font: 14px/1.5 system-ui, sans-serif;
+}
+
+.wcr-comment {
+  padding: 12px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.wcr-comment-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.wcr-comment-head span,
+.wcr-comment-foot {
+  color: #888;
+  font-size: 12px;
+}
+
+.wcr-comment-body {
+  margin: 4px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.wcr-modal-note {
+  padding: 24px 0;
+  text-align: center;
+  color: #666;
+}
+
+.wcr-modal-note a,
+.wcr-modal-note button,
+.wcr-more {
+  margin-left: 12px;
+  font: inherit;
+  color: #008f4c;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.wcr-more {
+  display: block;
+  margin: 16px auto 0;
+}
